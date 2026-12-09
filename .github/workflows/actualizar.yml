@@ -1,9 +1,12 @@
 name: Actualizar datos cada semana
 
 on:
+  push:
+    paths:
+      - ".github/workflows/actualizar.yml"
   schedule:
-    - cron: "0 3 * * 1"   # todos los lunes a las 03:00 UTC
-  workflow_dispatch:       # y también a mano desde la pestaña Actions
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: write
