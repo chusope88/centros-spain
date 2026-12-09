@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Centros de belleza y estética · España y Andorra</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:-apple-system,system-ui,Segoe UI,Roboto,sans-serif; background:#f4f2ef; color:#2a2622; }
+  header { background:#2a2622; color:#fff; padding:12px 16px; }
+  header h1 { margin:0; font-size:1rem; font-weight:600; }
+  header p { margin:3px 0 0; font-size:.72rem; opacity:.75; }
+  .barra { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+  .barra button { background:transparent; border:1px solid rgba(255,255,255,.45); color:#fff; border-radius:8px; padding:5px 9px; font-size:.7rem; font-weight:600; }
+  .panel { background:#fff; margin:10px 12px; padding:12px; border-radius:12px; box-shadow:0 1px 4px rgba(0,0,0,.08); }
+  .panel summary { font-weight:700; font-size:.9rem; cursor:pointer; }
+  label.t { display:block; font-size:.74rem; font-weight:600; margin:8px 0 3px; color:#555; }
+  input[type=text], input[type=password], select { width:100%; padding:9px; border:1px solid #ddd; border-radius:8px; font-size:.92rem; background:#fff; }
+  .row { display:flex; gap:8px; } .row > div { flex:1; min-width:0; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+  .chip { display:flex; align-items:center; gap:5px; background:#f0e8df; border-radius:16px; padding:5px 10px; font-size:.76rem; color:#6b4f2e; font-weight:600; }
+  .chip input { margin:0; }
+  .opt { display:flex; align-items:center; gap:6px; margin-top:7px; font-size:.78rem; color:#555; }
+  button { border:none; border-radius:8px; padding:10px 12px; font-size:.85rem; font-weight:600; cursor:pointer; }
+  .b1 { background:#b5804f; color:#fff; } .b2 { background:#eee; color:#333; }
+  .acciones { display:flex; gap:8px; margin:10px 12px 0; }
+  .acciones button { flex:1; }
+  #estado { margin:8px 12px 0; font-size:.8rem; color:#666; min-height:1.1em; }
+  #contador { margin:6px 12px 0; font-size:.85rem; font-weight:700; }
+  #mapa { height:420px; margin:8px 12px; border-radius:12px; overflow:hidden; display:none; }
+  #lista { margin:0 12px 24px; }
+  .card { background:#fff; border-radius:10px; padding:10px 12px; margin-top:8px; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+  .card.visitado { background:#f1f7f0; border-left:3px solid #4a8f5c; }
+  .nombre { font-weight:700; font-size:.92rem; }
+  .dir { font-size:.78rem; color:#666; margin-top:2px; }
+  .meta { font-size:.76rem; color:#777; margin-top:5px; line-height:1.6; }
+  .meta a { color:#b5804f; text-decoration:none; font-weight:600; }
+  .tag { display:inline-block; font-size:.65rem; background:#f0e8df; color:#8a6a44; border-radius:6px; padding:1px 6px; margin-right:4px; }
+  .tag.nuevo { background:#e3f2e5; color:#2e7d32; } .tag.g { background:#e5eefb; color:#1a4fa0; }
+  .calidad { height:4px; background:#eee; border-radius:2px; margin-top:6px; overflow:hidden; }
+  .calidad > i { display:block; height:100%; background:#b5804f; }
+  details.h { font-size:.74rem; color:#777; margin-top:4px; }
+  .chk { display:flex; align-items:center; gap:6px; font-size:.78rem; font-weight:600; color:#444; margin-top:8px; }
+  .fecha { font-weight:400; font-size:.68rem; color:#999; }
+  textarea.nota { width:100%; margin-top:6px; padding:8px; border:1px solid #ddd; border-radius:8px; font-size:.82rem; font-family:inherit; resize:vertical; min-height:42px; }
+  .btn-g { margin-top:6px; background:#e5eefb; color:#1a4fa0; font-size:.74rem; padding:6px 10px; }
+  #mas { display:none; margin:10px 12px 24px; width:calc(100% - 24px); }
+  .modal { position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:9999; display:none; align-items:center; justify-content:center; padding:18px; }
+  .modal .caja { background:#fff; border-radius:14px; padding:18px; max-width:440px; width:100%; max-height:85vh; overflow:auto; }
+  .modal h2 { margin:0 0 6px; font-size:1.05rem; } .modal p { font-size:.82rem; color:#555; line-height:1.45; }
+  #errKey { color:#c62828; font-size:.8rem; min-height:1.1em; }
+  .cambio { font-size:.76rem; margin:3px 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Centros de belleza y estética · España y Andorra</h1>
+  <p id="sub">Cargando datos…</p>
+  <div class="barra">
+    <button id="btnNovedades">🆕 Novedades de la semana</button>
+    <button id="btnGoogleSesion">🔑 Google</button>
+  </div>
+</header>
+
+<details class="panel" open>
+  <summary>Filtros</summary>
+  <div class="row">
+    <div><label class="t">País</label>
+      <select id="fPais"><option value="">Todos</option><option value="ES">España</option><option value="AD">Andorra</option></select></div>
+    <div><label class="t">Provincia</label><select id="fProv"><option value="">Todas</option></select></div>
+  </div>
+  <label class="t">Municipio</label>
+  <select id="fMuni" disabled><option value="">(elige primero una provincia)</option></select>
+
+  <label class="t">Buscar por nombre, dirección, teléfono…</label>
+  <input type="text" id="fTexto" placeholder="ej. calle mayor, 973, laser…">
+
+  <div class="chips">
+    <label class="chip"><input type="checkbox" class="fTipo" value="estetica" checked> Estética / belleza</label>
+    <label class="chip"><input type="checkbox" class="fTipo" value="medico_estetico" checked> Médico-estético</label>
+    <label class="chip"><input type="checkbox" class="fTipo" value="peluqueria" checked> Peluquería</label>
+  </div>
+
+  <label class="opt"><input type="checkbox" id="fTel"> Solo con teléfono</label>
+  <label class="opt"><input type="checkbox" id="fWeb"> Solo con web</label>
+  <label class="opt"><input type="checkbox" id="fEmail"> Solo con email</label>
+  <label class="opt"><input type="checkbox" id="fNuevos"> Solo nuevos (últimos 30 días)</label>
+  <label class="opt"><input type="checkbox" id="fNoVisit"> Ocultar ya visitados</label>
+  <label class="opt"><input type="checkbox" id="fSoloVisit"> Solo visitados</label>
+
+  <label class="t">Ordenar por</label>
+  <select id="fOrden">
+    <option value="nombre">Nombre</option>
+    <option value="municipio">Municipio</option>
+    <option value="calidad">Más datos de contacto primero</option>
+    <option value="cerca">Más cerca de mí</option>
+  </select>
+</details>
+
+<div class="acciones">
+  <button class="b2" id="btnVista">🗺️ Ver mapa</button>
+  <button class="b2" id="btnCsv">⬇️ Exportar CSV</button>
+</div>
+<div id="estado"></div>
+<div id="contador"></div>
+<div id="mapa"></div>
+<div id="lista"></div>
+<button class="b2" id="mas">Ver más resultados</button>
+
+<div class="modal" id="mKey"><div class="caja">
+  <h2>🔑 API key de Google</h2>
+  <p>Opcional. Sirve para el botón "Completar con Google" (teléfono, web, valoración y horario de un negocio concreto). Se guarda solo en este navegador hasta que pulses "Cerrar sesión".</p>
+  <input type="password" id="inKey" placeholder="AIza..." autocomplete="off">
+  <div id="errKey"></div>
+  <div class="row" style="margin-top:8px">
+    <div><button class="b1" id="kGuardar" style="width:100%">Comprobar y guardar</button></div>
+    <div><button class="b2" id="kCerrar" style="width:100%">Cancelar</button></div>
+  </div>
+  <button class="b2" id="kLogout" style="width:100%;margin-top:8px;display:none">Cerrar sesión (borrar key)</button>
+</div></div>
+
+<div class="modal" id="mNov"><div class="caja">
+  <h2>🆕 Novedades</h2>
+  <div id="novCuerpo"></div>
+  <button class="b2" id="novCerrar" style="width:100%;margin-top:10px">Cerrar</button>
+</div></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const TIPOS = { estetica:'Estética / belleza', medico_estetico:'Médico-estético', peluqueria:'Peluquería' };
+const PAGINA = 40;
+const REG = 'registroVisitasEspana', KEY = 'googlePlacesApiKey';
+
+let index = null, cache = {}, filtrados = [], mostrados = 0, vistaMapa = false;
+let miPos = null, mapa = null, capa = null;
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const estado = m => $('estado').textContent = m;
+const store = { get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
+                set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} },
+                raw(k){ try { return localStorage.getItem(k) || ''; } catch(e){ return ''; } } };
+
+// ---------------- Carga de datos ----------------
+async function init() {
+  try {
+    const r = await fetch('data/index.json', { cache:'no-cache' });
+    if (!r.ok) throw new Error(r.status);
+    index = await r.json();
+  } catch (e) {
+    $('sub').textContent = 'Todavía no hay datos.';
+    estado('Aún no hay datos publicados. En GitHub, ve a Actions > "Actualizar datos cada semana" > Run workflow para generarlos por primera vez.');
+    return;
+  }
+  $('sub').textContent = `${index.total.toLocaleString('es-ES')} centros · actualizado el ${new Date(index.actualizado).toLocaleDateString('es-ES')}`;
+  poblarProvincias();
+  await aplicar();
+}
+
+function poblarProvincias() {
+  const pais = $('fPais').value;
+  const sel = $('fProv'); const actual = sel.value;
+  sel.innerHTML = '<option value="">Todas</option>' + index.provincias
+    .filter(p => !pais || p.pais === pais)
+    .sort((a,b) => a.nombre.localeCompare(b.nombre, 'es'))
+    .map(p => `<option value="${esc(p.codigo)}">${esc(p.nombre)} (${p.total})</option>`).join('');
+  if ([...sel.options].some(o => o.value === actual)) sel.value = actual; else sel.value = '';
+}
+
+async function cargar(codigos) {
+  const pend = codigos.filter(c => !cache[c]);
+  let hechos = 0;
+  const trabajador = async () => {
+    while (pend.length) {
+      const c = pend.shift();
+      try {
+        const r = await fetch(`data/${c}.json`);
+        cache[c] = r.ok ? await r.json() : [];
+      } catch (e) { cache[c] = []; }
+      hechos++;
+      estado(`Cargando datos… ${hechos}`);
+    }
+  };
+  await Promise.all([trabajador(), trabajador(), trabajador(), trabajador(), trabajador()]);
+  estado('');
+}
+
+function codigosSeleccionados() {
+  const prov = $('fProv').value, pais = $('fPais').value;
+  if (prov) return [prov];
+  return index.provincias.filter(p => !pais || p.pais === pais).map(p => p.codigo);
+}
+
+function poblarMunicipios(datos) {
+  const sel = $('fMuni');
+  if (!$('fProv').value) { sel.disabled = true; sel.innerHTML = '<option value="">(elige primero una provincia)</option>'; return; }
+  const actual = sel.value, cuenta = {};
+  datos.forEach(r => { const m = r.municipio || '(sin municipio)'; cuenta[m] = (cuenta[m]||0) + 1; });
+  sel.disabled = false;
+  sel.innerHTML = '<option value="">Todos los municipios</option>' + Object.keys(cuenta)
+    .sort((a,b) => a.localeCompare(b,'es')).map(m => `<option value="${esc(m)}">${esc(m)} (${cuenta[m]})</option>`).join('');
+  if (cuenta[actual]) sel.value = actual;
+}
+
+// ---------------- Visitas, notas y datos de Google ----------------
+const reg = () => store.get(REG, {});
+const getReg = id => reg()[id] || { visitado:false, nota:'' };
+function setReg(id, cambios, extra) {
+  const r = reg(); r[id] = { ...(r[id]||{}), ...extra, ...cambios, actualizado:new Date().toISOString() }; store.set(REG, r);
+}
+const getEnr = id => store.get('enr_' + id, null);
+
+// ---------------- Filtros ----------------
+function distKm(a, b) {
+  const R=6371, dLa=(b.lat-a.lat)*Math.PI/180, dLo=(b.lon-a.lon)*Math.PI/180;
+  const h=Math.sin(dLa/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLo/2)**2;
+  return 2*R*Math.asin(Math.sqrt(h));
+}
+function esNuevo(r) {
+  if (!index || r.first_seen <= index.primera_carga) return false;
+  return (Date.now() - new Date(r.first_seen).getTime()) < 30*86400000;
+}
+
+async function aplicar() {
+  if (!index) return;
+  await cargar(codigosSeleccionados());
+  const base = codigosSeleccionados().flatMap(c => cache[c] || []);
+  poblarMunicipios($('fProv').value ? base : []);
+
+  const muni = $('fMuni').value, texto = norm($('fTexto').value).trim();
+  const tipos = new Set([...document.querySelectorAll('.fTipo:checked')].map(x => x.value));
+  const r = reg();
+
+  filtrados = base.filter(x => {
+    if (!tipos.has(x.tipo)) return false;
+    if (muni && (x.municipio || '(sin municipio)') !== muni) return false;
+    const e = getEnr(x.id);
+    if ($('fTel').checked && !(x.telefono || e?.telefono)) return false;
+    if ($('fWeb').checked && !(x.web || e?.web)) return false;
+    if ($('fEmail').checked && !x.email) return false;
+    if ($('fNuevos').checked && !esNuevo(x)) return false;
+    const vis = !!r[x.id]?.visitado;
+    if ($('fNoVisit').checked && vis) return false;
+    if ($('fSoloVisit').checked && !vis) return false;
+    if (texto) {
+      const pajar = norm([x.nombre, x.direccion, x.municipio, x.provincia, x.telefono, x.email, x.web, r[x.id]?.nota].join(' '));
+      if (!texto.split(/\s+/).every(t => pajar.includes(t))) return false;
+    }
+    return true;
+  });
+
+  const orden = $('fOrden').value;
+  if (orden === 'cerca' && miPos) filtrados.forEach(x => x._d = distKm(miPos, x));
+  filtrados.sort((a,b) =>
+    orden === 'calidad' ? (b.calidad - a.calidad) || a.nombre.localeCompare(b.nombre,'es') :
+    orden === 'municipio' ? (a.municipio||'~').localeCompare(b.municipio||'~','es') || a.nombre.localeCompare(b.nombre,'es') :
+    orden === 'cerca' && miPos ? a._d - b._d :
+    a.nombre.localeCompare(b.nombre,'es'));
+
+  $('contador').textContent = `${filtrados.length.toLocaleString('es-ES')} resultados`;
+  mostrados = 0; $('lista').innerHTML = '';
+  if (vistaMapa) pintarMapa(); else masResultados();
+}
+
+// ---------------- Lista ----------------
+function tarjeta(x) {
+  const g = getReg(x.id), e = getEnr(x.id) || {};
+  const tel = x.telefono || e.telefono || '', web = x.web || e.web || '';
+  const horario = e.horario?.length ? e.horario.join('<br>') : esc(x.horario);
+  const q = encodeURIComponent([x.nombre, x.municipio, x.provincia].filter(Boolean).join(' '));
+  const div = document.createElement('div');
+  div.className = 'card' + (g.visitado ? ' visitado' : ''); div.dataset.id = x.id;
+  div.innerHTML = `
+    <div class="nombre">${esc(x.nombre)}</div>
+    <div class="dir">${esc([x.direccion, x.municipio, x.provincia].filter(Boolean).join(' · '))}</div>
+    <div class="meta">
+      <span class="tag">${TIPOS[x.tipo]}</span>${esNuevo(x) ? '<span class="tag nuevo">Nuevo</span>' : ''}${e.fecha ? '<span class="tag g">Google</span>' : ''}
+      ${e.rating ? `⭐ ${e.rating} (${e.n ?? 0})<br>` : ''}
+      ${x._d != null && $('fOrden').value === 'cerca' ? `📏 ${x._d.toFixed(1)} km<br>` : ''}
+      ${tel ? `📞 <a href="tel:${esc(tel.replace(/\s/g,''))}">${esc(tel)}</a> · ` : '<i>sin teléfono</i> · '}
+      ${web ? `<a href="${esc(web)}" target="_blank" rel="noopener">web</a> · ` : ''}
+      ${x.email ? `<a href="mailto:${esc(x.email)}">${esc(x.email)}</a> · ` : ''}
+      ${x.instagram ? `<span>IG ${esc(x.instagram)}</span> · ` : ''}
+      <a href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">Google Maps</a>
+    </div>
+    ${horario ? `<details class="h"><summary>Horario</summary>${horario}</details>` : ''}
+    <div class="calidad" title="Ficha ${x.calidad}% completa"><i style="width:${x.calidad}%"></i></div>
+    <label class="chk"><input type="checkbox" class="v" ${g.visitado ? 'checked' : ''}> Visitado
+      <span class="fecha">${g.actualizado ? 'actualizado ' + new Date(g.actualizado).toLocaleDateString('es-ES') : ''}</span></label>
+    <textarea class="nota" placeholder="Nota de la visita…">${esc(g.nota || '')}</textarea>
+    <button class="btn-g">Completar con Google</button>`;
+  return div;
+}
+
+function masResultados() {
+  const fin = Math.min(mostrados + PAGINA, filtrados.length);
+  for (let i = mostrados; i < fin; i++) $('lista').appendChild(tarjeta(filtrados[i]));
+  mostrados = fin;
+  $('mas').style.display = (!vistaMapa && mostrados < filtrados.length) ? 'block' : 'none';
+}
+$('mas').addEventListener('click', masResultados);
+
+$('lista').addEventListener('change', ev => {
+  if (!ev.target.classList.contains('v')) return;
+  const card = ev.target.closest('.card'), x = filtrados.find(f => f.id === card.dataset.id);
+  setReg(x.id, { visitado: ev.target.checked }, { nombre:x.nombre, municipio:x.municipio, provincia:x.provincia });
+  card.classList.toggle('visitado', ev.target.checked);
+});
+let tNota;
+$('lista').addEventListener('input', ev => {
+  if (!ev.target.classList.contains('nota')) return;
+  const card = ev.target.closest('.card'), x = filtrados.find(f => f.id === card.dataset.id);
+  clearTimeout(tNota);
+  tNota = setTimeout(() => setReg(x.id, { nota: ev.target.value }, { nombre:x.nombre, municipio:x.municipio, provincia:x.provincia }), 400);
+});
+$('lista').addEventListener('click', async ev => {
+  if (!ev.target.classList.contains('btn-g')) return;
+  const card = ev.target.closest('.card'), x = filtrados.find(f => f.id === card.dataset.id);
+  ev.target.disabled = true; ev.target.textContent = 'Consultando Google…';
+  try {
+    await completarConGoogle(x);
+    card.replaceWith(tarjeta(x));
+  } catch (e) {
+    ev.target.disabled = false; ev.target.textContent = 'Completar con Google';
+    estado('Google: ' + e.message);
+  }
+});
+
+// ---------------- Mapa ----------------
+function pintarMapa() {
+  if (!mapa) {
+    mapa = L.map('mapa').setView([40.2, -3.7], 6);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution:'&copy; OpenStreetMap contributors', maxZoom:19 }).addTo(mapa);
+    capa = L.markerClusterGroup({ chunkedLoading:true }); mapa.addLayer(capa);
+  }
+  capa.clearLayers();
+  const ms = filtrados.slice(0, 5000).map(x =>
+    L.marker([x.lat, x.lon]).bindPopup(`<b>${esc(x.nombre)}</b><br>${esc(x.direccion)} ${esc(x.municipio)}<br>${esc(x.telefono || '')}`));
+  capa.addLayers(ms);
+  setTimeout(() => { mapa.invalidateSize(); if (ms.length) mapa.fitBounds(capa.getBounds().pad(0.1)); }, 50);
+  estado(filtrados.length > 5000 ? 'El mapa muestra los primeros 5.000; filtra más para ver el resto.' : '');
+}
+$('btnVista').addEventListener('click', () => {
+  vistaMapa = !vistaMapa;
+  $('mapa').style.display = vistaMapa ? 'block' : 'none';
+  $('lista').style.display = vistaMapa ? 'none' : 'block';
+  $('btnVista').textContent = vistaMapa ? '📋 Ver lista' : '🗺️ Ver mapa';
+  if (vistaMapa) { $('mas').style.display = 'none'; pintarMapa(); } else masResultados();
+});
+
+// ---------------- CSV ----------------
+$('btnCsv').addEventListener('click', () => {
+  const r = reg(), q = v => '"' + String(v ?? '').replace(/"/g,'""') + '"';
+  const cols = ['Nombre','Tipo','Dirección','Municipio','Provincia','Teléfono','Email','Web','Instagram','Lat','Lon','Visitado','Nota'];
+  const filas = filtrados.map(x => { const e = getEnr(x.id) || {}, g = r[x.id] || {};
+    return [x.nombre, TIPOS[x.tipo], x.direccion, x.municipio, x.provincia, x.telefono || e.telefono, x.email, x.web || e.web, x.instagram, x.lat, x.lon, g.visitado ? 'Sí':'No', g.nota].map(q).join(','); });
+  const csv = '﻿' + [cols.map(q).join(','), ...filas].join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type:'text/csv;charset=utf-8' }));
+  a.download = 'centros.csv'; document.body.appendChild(a); a.click(); a.remove();
+});
+
+// ---------------- Google (opcional) ----------------
+function abrirKey(msg) {
+  $('errKey').textContent = msg || ''; $('kLogout').style.display = store.raw(KEY) ? 'block' : 'none'; $('mKey').style.display = 'flex';
+}
+$('btnGoogleSesion').addEventListener('click', () => abrirKey());
+$('kCerrar').addEventListener('click', () => $('mKey').style.display = 'none');
+$('kLogout').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch(e){} $('mKey').style.display = 'none'; estado('Sesión de Google cerrada.'); });
+$('kGuardar').addEventListener('click', async () => {
+  const k = $('inKey').value.trim(); if (!k) { $('errKey').textContent = 'Pega tu API key.'; return; }
+  $('errKey').textContent = 'Comprobando…';
+  try {
+    await placesBuscar(k, { textQuery:'Madrid', pageSize:1 }, 'places.id');
+    try { localStorage.setItem(KEY, k); } catch(e){}
+    $('inKey').value = ''; $('mKey').style.display = 'none'; estado('Key guardada. Ya puedes usar "Completar con Google".');
+  } catch (e) { $('errKey').textContent = 'Key no válida: ' + e.message; }
+});
+
+async function placesBuscar(key, body, fields) {
+  const r = await fetch('https://places.googleapis.com/v1/places:searchText', {
+    method:'POST', headers:{ 'Content-Type':'application/json', 'X-Goog-Api-Key':key, 'X-Goog-FieldMask':fields }, body:JSON.stringify(body) });
+  if (!r.ok) { let m = 'Error ' + r.status; try { m = (await r.json()).error.message; } catch(e){} throw new Error(m); }
+  return (await r.json()).places || [];
+}
+async function completarConGoogle(x) {
+  const key = store.raw(KEY);
+  if (!key) { abrirKey('Introduce tu API key de Google para usar esta función.'); throw new Error('falta la API key'); }
+  const lugares = await placesBuscar(key, {
+    textQuery: [x.nombre, x.direccion, x.municipio, x.provincia].filter(Boolean).join(' '),
+    languageCode:'es', regionCode:'ES', pageSize:1,
+    locationBias:{ circle:{ center:{ latitude:x.lat, longitude:x.lon }, radius:300 } }
+  }, 'places.id,places.displayName,places.nationalPhoneNumber,places.websiteUri,places.rating,places.userRatingCount,places.regularOpeningHours.weekdayDescriptions');
+  const p = lugares[0];
+  store.set('enr_' + x.id, p ? {
+    telefono:p.nationalPhoneNumber || '', web:p.websiteUri || '', rating:p.rating ?? null, n:p.userRatingCount ?? null,
+    horario:p.regularOpeningHours?.weekdayDescriptions || [], fecha:new Date().toISOString()
+  } : { fecha:new Date().toISOString() });
+  if (!p) estado('Google no encontró este negocio.');
+}
+
+// ---------------- Novedades ----------------
+$('btnNovedades').addEventListener('click', async () => {
+  $('mNov').style.display = 'flex'; $('novCuerpo').textContent = 'Cargando…';
+  try {
+    const h = await (await fetch('data/cambios.json', { cache:'no-cache' })).json(), u = h[0];
+    const li = a => a.slice(0, 40).map(c => `<div class="cambio">• ${esc(c.nombre)} <span class="fecha">${esc(c.municipio || '')} · ${esc(c.provincia)}</span></div>`).join('');
+    $('novCuerpo').innerHTML = `<p>Última actualización: <b>${new Date(u.fecha).toLocaleDateString('es-ES')}</b> · ${u.total.toLocaleString('es-ES')} centros</p>
+      <p><b>${u.nuevos}</b> nuevos · <b>${u.eliminados}</b> desaparecidos</p>
+      ${u.nuevos ? '<b>Nuevos</b>' + li(u.detalle_nuevos) : ''}
+      ${u.eliminados ? '<br><b>Desaparecidos</b>' + li(u.detalle_eliminados) : ''}
+      ${u.provincias_con_fallo?.length ? `<p class="fecha">Provincias que no se pudieron actualizar esta semana (se mantienen datos anteriores): ${esc(u.provincias_con_fallo.join(', '))}</p>` : ''}`;
+  } catch (e) { $('novCuerpo').textContent = 'Todavía no hay historial de cambios.'; }
+});
+$('novCerrar').addEventListener('click', () => $('mNov').style.display = 'none');
+
+// ---------------- Eventos de filtros ----------------
+$('fPais').addEventListener('change', () => { poblarProvincias(); $('fMuni').value = ''; aplicar(); });
+$('fProv').addEventListener('change', () => { $('fMuni').value = ''; aplicar(); });
+['fMuni','fTel','fWeb','fEmail','fNuevos','fNoVisit','fSoloVisit'].forEach(id => $(id).addEventListener('change', aplicar));
+document.querySelectorAll('.fTipo').forEach(c => c.addEventListener('change', aplicar));
+let tTxt; $('fTexto').addEventListener('input', () => { clearTimeout(tTxt); tTxt = setTimeout(aplicar, 250); });
+$('fOrden').addEventListener('change', () => {
+  if ($('fOrden').value !== 'cerca') return aplicar();
+  if (!navigator.geolocation) { estado('Tu navegador no permite geolocalización.'); return aplicar(); }
+  estado('Obteniendo tu ubicación…');
+  navigator.geolocation.getCurrentPosition(
+    p => { miPos = { lat:p.coords.latitude, lon:p.coords.longitude }; estado(''); aplicar(); },
+    e => { estado('No se pudo obtener el GPS: ' + e.message); $('fOrden').value = 'nombre'; aplicar(); },
+    { enableHighAccuracy:true, timeout:10000 });
+});
+
+init();
+</script>
+</body>
+</html>
